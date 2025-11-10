@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 客服查詢</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body>
+    <div class="min-h-screen bg-gray-50 flex items-center justify-center py-10 px-4">
+        <div class="w-full max-w-2xl bg-white shadow-lg rounded-xl p-6">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">AI 客服助理</h2>
+            <div class="space-y-4">
+                <textarea id="msg" placeholder="請輸入問題..." class="w-full h-36 p-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y"></textarea>
+                <div class="flex items-center justify-end">
+                    <button id="send" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">送出</button>
+                </div>
+                <div id="reply" class="min-h-14 p-4 bg-gray-100 rounded-lg text-gray-800"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiBase =
+            ['localhost', '127.0.0.1'].includes(window.location.hostname)
+                ? 'http://localhost:3000'
+                : '';
+        const cidKey = 'ai-support-cid';
+        let conversationId = localStorage.getItem(cidKey);
+        if (!conversationId) {
+            conversationId = 'cid_' + Math.random().toString(36).slice(2);
+            localStorage.setItem(cidKey, conversationId);
+        }
+        document.getElementById('send').onclick = async () => {
+            const message = document.getElementById('msg').value.trim();
+            if (!message) return;
+            const replyDiv = document.getElementById('reply');
+            replyDiv.textContent = '正在回覆中...';
+            document.getElementById('send').setAttribute('disabled', 'true');
+
+            try {
+                const res = await fetch(`${apiBase}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message, conversationId })
+                });
+
+                if (!res.ok) {
+                    const errorText = await res.text();
+                    throw new Error(errorText || `HTTP ${res.status}`);
+                }
+
+                const data = await res.json();
+                replyDiv.textContent = data.reply || data.error || '客服暫無回覆內容';
+            } catch (error) {
+                console.error('客服 API 呼叫失敗：', error);
+                replyDiv.textContent = `呼叫客服 API 失敗：${error.message}`;
+            } finally {
+                document.getElementById('send').removeAttribute('disabled');
+            }
+        };
+    </script>
+</body>
+
+</html>

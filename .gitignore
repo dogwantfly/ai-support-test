@@ -1,0 +1,4 @@
+*.env
+data.jsonl
+data-v2.jsonl
+node_modules
